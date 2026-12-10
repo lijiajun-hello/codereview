@@ -1,0 +1,31 @@
+---
+description: 代码审查项目的边界、分层、注入、配置和用户隔离
+alwaysApply: true
+---
+
+# 项目边界
+
+单模块，包名 `com.codereview`。JDK 17，Spring Boot，MyBatis-Plus，RabbitMQ，AgentScope 2.1，模型 `deepseek:deepseek-v4-flash`。
+
+改代码前先读 `docs/conventions/README.md`。细则按那个索引打开，不要通读整个 conventions 目录。
+
+## 分层和命名
+
+- `DO → Mapper → Service → Controller`。Controller 不调 Mapper。
+- Controller 返回 `ApiResult`，成功码 `0`。入参出参用 `XxxReqVO` / `XxxRespVO`。
+- Mapper 继承 `BaseMapper<XxxDO>`，查询优先 `LambdaQueryWrapper`。
+- 业务类 `@Resource` 字段注入，并按 `mapper` / `service` / `other` 分段。字段上不用 `@Autowired`。
+- 不要发明本仓库没有的类名、错误码、表字段。先搜索再写。
+
+## 安全和隔离
+
+- 真实密码、DeepSeek Key、Git Token 只放 `src/main/resources/application-local.yml`（已 gitignore）。会提交的 yml 只用占位符。
+- 日志和异常信息里不打源码、diff、密钥。
+- 查询和 `RuntimeContext.userId` 使用当前用户 id。每个审查任务单独 `build()` / `close()` HarnessAgent。
+- 工具只读该任务工作区，不接受任意绝对路径。
+
+## 不要做
+
+- 不要套用其他仓库的包名、RocketMQ、Nacos、租户上下文。
+- 不要为了行数拆 `*Kit` / `*Support`，也不要把业务改成策略模式或长 stream。
+- 不要 `new RestTemplate()`，不要用全局单例 Agent 保存用户对话。

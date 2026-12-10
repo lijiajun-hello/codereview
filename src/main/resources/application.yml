@@ -1,0 +1,94 @@
+spring:
+  application:
+    name: code-review
+  # 本地开发默认用 local profile，真实连接在 application-local.yml（已 gitignore）
+  profiles:
+    active: local
+
+  # 会提交的配置只用环境变量占位，不写真实密码和 Key
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/agent-scope-codereview?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
+
+server:
+  port: ${SERVER_PORT:8081}
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+# 审查执行参数，代码里读取
+codereview:
+  # 单次审查最多纳入的提交数
+  max-commits: 20
+  # diff 总量上限（字符数），超过则截断。要小于 read_source 单次读取上限，保证一次读完
+  max-diff-size: 48000
+  # 工作区根目录
+  workspace-root: ${WORKSPACE_ROOT:data/workspaces}
+  # 同时审查时每个用户最多允许的进行中任务数
+  max-running-per-user: 1
+  # Git 凭证加解密密钥
+  crypto:
+    secret: ${CRYPTO_SECRET:}
+  # JWT 签名密钥与过期时间
+  jwt:
+    secret: ${JWT_SECRET:}
+    expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
+
+# AgentScope Studio：审查过程推到可视化界面。生产环境把 enabled 设为 false。
+agentscope:
+  studio:
+    enabled: ${AGENTSCOPE_STUDIO_ENABLED:true}
+    # 应用就绪后自动拉起本机 as_studio。生产环境请关掉，或保证机器上有 Node 和全局包
+    auto-start: ${AGENTSCOPE_STUDIO_AUTO_START:true}
+    url: ${AGENTSCOPE_STUDIO_URL:http://localhost:3000}
+    project: ${AGENTSCOPE_STUDIO_PROJECT:code-review}
+    run-name: ${AGENTSCOPE_STUDIO_RUN_NAME:code-review}
+    command: ${AGENTSCOPE_STUDIO_COMMAND:}
+    work-dir: ${AGENTSCOPE_STUDIO_WORK_DIR:data/studio}
+    startup-timeout: ${AGENTSCOPE_STUDIO_STARTUP_TIMEOUT:60s}
+
+# DeepSeek 模型配置
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  model-name: ${DEEPSEEK_MODEL_NAME:deepseek-v4-flash}
+  # 单次模型请求超时。思考模式默认 5 分钟会报 Model request timeout after PT5M
+  timeout: ${DEEPSEEK_TIMEOUT:15m}
+
+logging:
+  level:
+    com.codereview: info
+    io.agentscope: info
